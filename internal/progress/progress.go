@@ -2,7 +2,7 @@
 package progress
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -28,8 +28,8 @@ func Compute(now time.Time) Snapshot {
 	pct := float64(now.YearDay()) / float64(daysInYear) * 100
 	whole := int(pct)
 
-	bar := renderBar(pct)
-	text := fmt.Sprintf("YearProgress - %s %d%%", bar, whole)
+	bar := Bar(pct)
+	text := "YearProgress - " + bar + " " + strconv.Itoa(whole) + "%"
 
 	return Snapshot{
 		Year:       year,
@@ -39,7 +39,8 @@ func Compute(now time.Time) Snapshot {
 	}
 }
 
-func renderBar(percentage float64) string {
+// Bar renders a percentage as a row of barSize shade characters.
+func Bar(percentage float64) string {
 	completed := int(float64(barSize) * (percentage / 100))
 	if completed > barSize {
 		completed = barSize
