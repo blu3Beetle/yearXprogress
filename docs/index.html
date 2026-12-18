@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Year Progress</title>
-<meta name="description" content="How much of the year is gone, one cell per day.">
+<meta name="description" content="The year, one day at a time. It’s going fast.">
 <link rel="canonical" href="https://blu3beetle.github.io/yearXprogress/">
 <meta property="og:site_name" content="Year Progress">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Year Progress">
-<meta property="og:description" content="How much of the year is gone, one cell per day.">
+<meta property="og:description" content="The year, one day at a time. It’s going fast.">
 <meta property="og:url" content="https://blu3beetle.github.io/yearXprogress/">
 <meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/og.png">
 <meta property="og:image:type" content="image/png">
@@ -21,6 +21,8 @@
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
 <link rel="preload" href="fonts/go-medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="year.css">
+<script src="year.js"></script>
 <style>
   @font-face {
     font-family: "Go";
@@ -34,11 +36,15 @@
     font-weight: 500;
     font-display: swap;
   }
+  @property --dot { syntax: "<length>"; inherits: false; initial-value: 0px; }
   :root {
     color-scheme: light dark;
     --ground: #ffffff;
     --ink: #0b0b0b;
     --quiet: #5f5f5f;
+    --chip: var(--ground);
+    --chip-ink: var(--ink);
+    --round: 0px;
     --pad: clamp(16px, 4vw, 64px);
     --label: 44px;
     --gap: 3px;
@@ -61,9 +67,6 @@
   @media (max-width: 640px) and (min-resolution: 2dppx) {
     :root { --shade: 2px; }
   }
-  * { box-sizing: border-box; margin: 0; }
-  html { scrollbar-width: none; -webkit-text-size-adjust: 100%; }
-  html::-webkit-scrollbar { display: none; }
   body {
     min-height: 100dvh;
     padding: clamp(18px, 3vh, 36px) var(--pad);
@@ -82,7 +85,10 @@
     flex-direction: column;
     gap: clamp(22px, 4vh, 44px);
   }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
   h1 { font-size: 1rem; font-weight: 500; }
+  .styles, .toast { border: 1px solid var(--ink); }
+  .styles { padding: 0; }
 
   .now {
     display: flex;
@@ -106,24 +112,11 @@
     margin-bottom: 0.5rem;
   }
   .facts p { text-wrap: balance; }
+  .facts span { display: inline-block; }
   .quiet { color: var(--quiet); }
   #shared { margin-top: 0.5rem; }
-  #shared:empty { display: none; }
 
-  .share {
-    font: inherit;
-    font-weight: 500;
-    min-height: 48px;
-    padding: 0 24px;
-    border: 0;
-    border-radius: 0;
-    background: var(--ink);
-    color: var(--ground);
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .share:active { transform: translateY(1px); }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .share { background: var(--ink); color: var(--ground); font-weight: 500; }
 
   .year {
     position: relative;
@@ -182,32 +175,17 @@
     max-width: calc(var(--label) + 31 * var(--pitch) - var(--gap));
     margin-top: clamp(16px, 3vh, 32px);
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 16px;
+    gap: 0 16px;
     font-size: 0.875rem;
   }
   footer a {
     color: var(--quiet);
     text-decoration: none;
-    padding: 6px 0;
+    padding: 10px 0;
   }
   footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 24px;
-    z-index: 2;
-    width: min(340px, 100vw - 32px);
-    translate: -50% 0;
-    background: var(--ink);
-    color: var(--ground);
-    padding: 10px;
-  }
-  .toast img { display: block; width: 100%; height: auto; }
-  .toast p { padding: 8px 2px 0; font-weight: 500; }
-  .toast .link { font-weight: 400; font-size: 0.8125rem; padding-top: 0; overflow-wrap: anywhere; }
-  [hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: no-preference) {
     /* the year fills up to today once, then today blinks like a cursor */
@@ -215,22 +193,30 @@
     .month i.today { animation: arrive 1ms calc(var(--n) * 2.5ms) backwards, blink 1.2s calc(var(--n) * 2.5ms + 600ms) steps(1) infinite; }
     @keyframes arrive { from { background: conic-gradient(var(--ink) 25%, transparent 0) 0 0 / var(--shade) var(--shade); } }
     @keyframes blink { 50% { background: conic-gradient(var(--ink) 25%, transparent 0) 0 0 / var(--shade) var(--shade); } }
-    .toast { animation: rise 180ms ease-out; }
-    @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+    /* arriving from another style: the dots grow until they join up */
+    ::view-transition-new(root) {
+      mask: radial-gradient(circle, #000 var(--dot), transparent calc(var(--dot) + 0.5px)) 0 0 / 16px 16px;
+      animation: halftone 800ms ease-in both;
+    }
+    @keyframes halftone { from { --dot: 0px; } to { --dot: 12px; } }
   }
 </style>
 </head>
 <body>
 <main>
-  <h1>Year Progress</h1>
+  <header>
+    <h1>Year Progress</h1>
+    <nav class="styles" id="styles" aria-label="Style"></nav>
+  </header>
 
   <section class="now">
     <div class="percent" id="percent" role="img"></div>
     <div class="facts">
       <p class="lede" id="lede"></p>
-      <p id="left"></p>
+      <p><span id="count"></span> <span id="left"></span></p>
       <p class="quiet" id="clock"></p>
-      <p id="shared"></p>
+      <p id="shared" hidden></p>
     </div>
     <button class="share" id="share" type="button">Share</button>
   </section>
@@ -243,62 +229,25 @@
   <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">@brainsauc3.bsky.social</a>
 </footer>
 
-<div class="toast" id="toast" hidden>
-  <img id="toast-card" alt="" width="1200" height="630">
-  <p id="toast-text" role="status"></p>
-  <p class="link" id="toast-link"></p>
-</div>
-
-<script src="wasm_exec.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const MONTHS = ["January", "February", "March", "April", "May", "June",
-                  "July", "August", "September", "October", "November", "December"];
-  const DAY = 86400000;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
-
-  const pad = (n, len = 2) => String(n).padStart(len, "0");
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const ordinal = (n) => {
-    const suffixes = ["th", "st", "nd", "rd"];
-    const v = n % 100;
-    return n + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]);
-  };
-
-  // Calendar days counted in UTC, so a daylight saving change can't shift them.
-  const dayOfYear = (year, month, date) => (Date.UTC(year, month, date) - Date.UTC(year, 0, 0)) / DAY;
-
-  // Same sums as internal/progress, so the page is right before the Go build
-  // arrives. Once it has, the percentage comes from Go.
-  function compute(now) {
-    const year = now.getFullYear();
-    const day = dayOfYear(year, now.getMonth(), now.getDate());
-    const days = dayOfYear(year, 11, 31);
-    const percent = window.computeProgress ? computeProgress().percentage : Math.floor(day / days * 100);
-    return { year, day, days, percent };
-  }
-
   let today;
 
-  function drawDay(now) {
-    today = compute(now);
-    const { year, day, days, percent } = today;
-
+  function day(info) {
+    today = info;
+    const { year, day, days, percent } = info;
     $("percent").setAttribute("aria-label", `${percent}%`);
     $("percent").innerHTML = [...String(percent), "%"].map((c) => {
       const width = c === "%" ? 89 : c === "1" ? 39 : 69;
       return `<svg viewBox="0 0 ${width} 99" aria-hidden="true"><use href="digits.svg#${c === "%" ? "pct" : "d" + c}"/></svg>`;
     }).join("");
-    $("lede").textContent = `of ${year} is gone`;
-    $("share").textContent = `Share ${percent}%`;
-    document.title = `${percent}% of ${year} is gone`;
+    $("lede").textContent = `of ${year}, gone. Just like that.`;
 
     $("year").setAttribute("aria-label", `Calendar of ${year}. Day ${day} of ${days} is today.`);
-    const rows = MONTHS.map((name, month) => {
+    const rows = Year.MONTHS.map((name, month) => {
       let cells = "";
-      const length = new Date(year, month + 1, 0).getDate();
-      for (let date = 1; date <= length; date++) {
-        const n = dayOfYear(year, month, date);
+      for (let date = 1; date <= Year.monthLength(year, month); date++) {
+        const n = Year.dayOfYear(year, month, date);
         const state = n < day ? "gone" : n === day ? "today" : "";
         cells += `<i class="${state}" style="--n:${n}" data-n="${n}" data-date="${date} ${name}"></i>`;
       }
@@ -308,19 +257,11 @@
     $("year").insertAdjacentHTML("beforeend", rows.join(""));
   }
 
-  function tick() {
-    const now = new Date();
-    if (!today || today.day !== dayOfYear(now.getFullYear(), now.getMonth(), now.getDate()) || today.year !== now.getFullYear()) {
-      drawDay(now);
-    }
-    const left = Math.ceil((new Date(today.year + 1, 0, 1) - now) / 1000);
-    const time = `${pad(Math.floor(left / 3600) % 24)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
-    $("left").textContent = `Day ${today.day} of ${today.days}. ${plural(Math.floor(left / 86400), "day")} and ${time} left.`;
-    const ms = calm.matches ? "" : ":" + pad(now.getMilliseconds(), 3);
-    $("clock").textContent = `${ordinal(now.getDate())} ${MONTHS[now.getMonth()]} ${today.year}  ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}${ms}`;
+  function tick({ left, date, time }, { year, day, days }) {
+    $("count").textContent = `Day ${day} of ${days}.`;
+    $("left").textContent = `${year + 1} in ${left}.`;
+    $("clock").textContent = `${date}  ${time}`;
   }
-  tick();
-  setInterval(tick, 47);
 
   // Point at or touch a day to read it.
   const tip = $("tip");
@@ -332,7 +273,9 @@
     tip.hidden = !cell;
     if (!cell) return;
     cell.classList.add("at");
-    tip.textContent = `${cell.dataset.date}, ${Math.floor(cell.dataset.n / today.days * 100)}%`;
+    const n = Number(cell.dataset.n);
+    const note = n < today.day ? "Used." : n > today.day ? "Still in the box." : "You are here.";
+    tip.textContent = `${cell.dataset.date}, ${Math.floor(n / today.days * 100)}%. ${note}`;
     const field = $("year").getBoundingClientRect();
     const box = cell.getBoundingClientRect();
     const x = box.left - field.left + box.width / 2 - tip.offsetWidth / 2;
@@ -345,63 +288,7 @@
   $("year").addEventListener("pointerleave", () => point());
   $("year").addEventListener("pointercancel", () => point());
 
-  // Every percentage has its own page with a ready-made preview picture
-  // (see cmd/cards), so the thumbnail always shows the number that was shared.
-  let toastTimer;
-  function toast(text, card, link) {
-    $("toast-text").textContent = text;
-    $("toast-card").src = card;
-    $("toast-link").textContent = link;
-    $("toast").hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => ($("toast").hidden = true), 5000);
-  }
-
-  async function copy(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // older browsers, or not allowed: the old copy command
-      const box = document.createElement("textarea");
-      box.value = text;
-      box.style.cssText = "position:fixed;opacity:0";
-      document.body.append(box);
-      box.select();
-      const ok = document.execCommand("copy");
-      box.remove();
-      return ok;
-    }
-  }
-
-  $("share").addEventListener("click", async () => {
-    const { year, percent } = today;
-    const url = new URL(`at/${percent}/`, location.origin + location.pathname).href;
-    // Phones get the share sheet. On a computer people expect a copied link.
-    if (matchMedia("(pointer: coarse)").matches && navigator.share) {
-      try {
-        await navigator.share({ title: `${percent}% of ${year} is gone`, url });
-      } catch { /* closed the share sheet */ }
-      return;
-    }
-    const copied = await copy(url);
-    toast(copied ? "Link copied" : "Couldn’t copy. Here’s the link:", `${url}card.png`, url.replace(/^https?:\/\//, ""));
-  });
-
-  // Arrived through a shared link.
-  const from = new URLSearchParams(location.search).get("from");
-  if (/^\d{1,3}$/.test(from) && from <= 100) {
-    if (Number(from) !== today.percent) $("shared").textContent = `It was ${from}% when this was shared.`;
-    history.replaceState(null, "", location.pathname);
-  }
-
-  const go = new Go();
-  WebAssembly.instantiateStreaming(fetch("progress.wasm"), go.importObject)
-    .then(({ instance }) => {
-      go.run(instance);
-      if (computeProgress().percentage !== today.percent) drawDay(new Date());
-    })
-    .catch((err) => console.warn("Go build didn't load, using the page's own sums", err));
+  Year.start({ day, tick });
 </script>
 </body>
 </html>

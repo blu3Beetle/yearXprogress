@@ -29,3 +29,14 @@ func TestEveryNumeralIsRectangular(t *testing.T) {
 		}
 	}
 }
+
+func TestMoodsAreReadable(t *testing.T) {
+	for i, m := range moods {
+		if c := contrast(m.ground, m.fill); c < 4.5 {
+			t.Errorf("mood %d: ground on fill is %.2f, want 4.5", i, c)
+		}
+		if c := contrast(m.pop, m.popInk()); c < 4.5 {
+			t.Errorf("mood %d: pop ink on pop is %.2f, want 4.5", i, c)
+		}
+	}
+}

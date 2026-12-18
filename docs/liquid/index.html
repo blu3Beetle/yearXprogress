@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Progress</title>
+<meta name="description" content="How full is the year? Fuller than you think.">
+<link rel="canonical" href="https://blu3beetle.github.io/yearXprogress/liquid/">
+<meta property="og:site_name" content="Year Progress">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Year Progress">
+<meta property="og:description" content="How full is the year? Fuller than you think.">
+<meta property="og:url" content="https://blu3beetle.github.io/yearXprogress/liquid/">
+<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/liquid/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How much of the year is gone?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ccff00" id="theme">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
+<link rel="preload" href="../fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../year.css">
+<script src="../year.js"></script>
+<script src="moods.js"></script>
+<style>
+  @font-face { font-family: "Bagel Fat One"; src: url("../fonts/bagel.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Gabarito"; src: url("../fonts/gabarito.woff2") format("woff2"); font-weight: 700; font-display: block; }
+  @property --level { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --drift { syntax: "<length>"; inherits: true; initial-value: 0px; }
+  @property --rise { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  :root {
+    --chip: #ffffff;
+    --chip-ink: #160a24;
+    --pad: clamp(16px, 3vw, 40px);
+    --scale: 46px;
+    --wave: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 32'><path d='M0 15C40 0 80 0 120 15S200 30 240 15V31H0Z'/></svg>");
+  }
+  html { overflow: hidden; }
+  body {
+    /* fixed, so a dragged sticker or a huge number can't widen a phone's viewport */
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--fill);
+    font: 700 1rem/1.25 "Gabarito", ui-rounded, system-ui, sans-serif;
+  }
+
+  /* Three copies of the same words: one in the air, one in the liquid, and one in
+     the thin strip where the surface ripples. The last two swap the colours and
+     are windows onto the same spot, so the words line up across the surface. Only
+     the strip is masked, which keeps the ripple cheap on phones. */
+  #tank { --surface: round(calc((1 - var(--level)) * 100dvh), 1px); }
+  .layer {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100dvh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    padding: 84px calc(var(--pad) + var(--scale)) 96px;
+    background: var(--ground);
+    color: var(--fill);
+  }
+  .window { position: absolute; inset: var(--top) 0 auto; height: var(--tall); overflow: hidden; }
+  .window .layer { top: calc(-1 * var(--top)); background: var(--fill); color: var(--ground); }
+  .surface { --top: calc(var(--surface) - 15px); --tall: 30px; mask: var(--wave) var(--drift) 0 / 240px 32px repeat-x; }
+  .depths { --top: calc(var(--surface) + 14px); --tall: 100dvh; }
+  h1 {
+    position: absolute;
+    z-index: 3;
+    left: var(--pad);
+    top: 18px;
+    padding: 13px 20px;
+    border-radius: 99px;
+    background: var(--chip);
+    color: var(--chip-ink);
+    font: 400 1.375rem/1 "Bagel Fat One", sans-serif;
+  }
+  .number {
+    display: flex;
+    font: 400 var(--size, 30vw) / 0.86 "Bagel Fat One", sans-serif;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .line {
+    margin-top: 0.4em;
+    font: 400 clamp(1.625rem, 4.4vw, 4rem) / 1 "Bagel Fat One", sans-serif;
+    text-align: center;
+    text-wrap: balance;
+    translate: 0 var(--line-shift, 0px);
+  }
+  /* tall screens: the sign drops to a second row, next to the line */
+  .tall .layer { justify-items: stretch; padding: 92px calc(var(--pad) + 30px) 170px var(--pad); grid-template-columns: 1fr auto; align-items: center; }
+  .tall .number { display: contents; }
+  .tall .number .digits { grid-column: 1 / -1; font: 400 var(--size) / 0.86 "Bagel Fat One", sans-serif; letter-spacing: -0.03em; }
+  .tall .number .sign { grid-area: 2 / 2; font: 400 calc(var(--size) * 0.5) / 1 "Bagel Fat One", sans-serif; }
+  .tall .line { grid-area: 2 / 1; margin: 0; text-align: left; font-size: clamp(1.5rem, 8vw, 2.75rem); }
+  .tall h1 { display: none; }
+
+  /* a phone on its side: the words get smaller and the stickers move out */
+  .short .layer { padding-block: 66px 80px; }
+  .short .line { font-size: 1.375rem; margin-top: 0.2em; }
+  .short h1 { display: none; }
+  .short .foot { bottom: 12px; }
+  .short .scale { font-size: 0.6875rem; }
+
+  /* months up the side, like a measuring jug */
+  .scale { position: absolute; inset: 0 0 0 auto; width: var(--scale); list-style: none; padding: 0; font-size: 0.8125rem; }
+  .scale li { position: absolute; right: 0; width: 14px; border-top: 3px solid; }
+  .scale span { position: absolute; right: 12px; top: 0; transform: translateY(-50%); padding-right: 8px; }
+  .tall .scale { width: 30px; font-size: 0.75rem; }
+  .tall .scale li { width: 8px; }
+  .tall .scale span { right: 8px; padding-right: 4px; }
+
+  header { position: absolute; z-index: 3; top: 18px; right: calc(var(--pad) + var(--scale)); }
+  .tall header { right: auto; left: var(--pad); }
+
+  .sticker {
+    position: absolute;
+    z-index: 2;
+    padding: 0.55em 1em;
+    border-radius: 99px;
+    background: var(--chip);
+    color: var(--chip-ink);
+    font-size: clamp(0.9375rem, 1.5vw, 1.25rem);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px));
+    rotate: var(--tilt);
+  }
+  .sticker:active { cursor: grabbing; z-index: 4; }
+  #left { --tilt: -5deg; left: var(--left-x); top: var(--left-y); background: var(--pop); color: var(--pop-ink); }
+  #count { --tilt: 4deg; left: var(--count-x); top: var(--count-y); }
+  #date { --tilt: -2deg; left: var(--date-x); top: var(--date-y); }
+  #clock {
+    --tilt: 0deg; /* it tells the real time, so 12 has to be at the top */
+    left: var(--clock-x);
+    top: var(--clock-y);
+    width: var(--clock);
+    padding: 0;
+    background: none;
+    color: var(--pop);
+  }
+  #clock svg { display: block; width: 100%; overflow: visible; }
+  #clock g { stroke: var(--pop-ink); stroke-linecap: round; }
+
+  .foot {
+    position: absolute;
+    z-index: 3;
+    left: var(--pad);
+    right: calc(var(--pad) + var(--scale));
+    bottom: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .foot a, #shared {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 99px;
+    background: var(--chip);
+    color: var(--chip-ink);
+    text-decoration: none;
+  }
+  .foot a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .share { background: var(--pop); color: var(--pop-ink); font: 400 1.375rem/1 "Bagel Fat One", sans-serif; }
+  .tall .foot { right: calc(var(--pad) + 30px); }
+  .tall .share { order: -1; width: 100%; }
+  .tall #shared { order: -2; width: 100%; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #tank { transition: --level 1.8s cubic-bezier(0.2, 0.9, 0.25, 1); }
+    .surface { animation: drift 7s linear infinite; }
+    @keyframes drift { to { --drift: 240px; } }
+    .sticker { animation: pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--i) * 90ms + 500ms) backwards; }
+    @keyframes pop { from { scale: 0; } }
+
+    /* arriving from another style: floods up from the bottom */
+    ::view-transition-new(root) {
+      mask: var(--wave) 0 calc(100dvh - var(--rise) - 30px) / 240px 32px repeat-x,
+            linear-gradient(#000 0 0) 0 calc(100dvh - var(--rise) - 1px) / 100% 100% no-repeat;
+      animation: flood 1s cubic-bezier(0.5, 0, 0.2, 1) both;
+    }
+    @keyframes flood {
+      from { --rise: 0px; mask-position: 0 calc(100dvh + 0px), 0 calc(100dvh + 29px); }
+      to { --rise: 100dvh; mask-position: 480px -30px, 0 -1px; }
+    }
+  }
+</style>
+</head>
+<body>
+<h1>Year Progress</h1>
+<div id="tank"></div>
+
+<header><nav class="styles" id="styles" aria-label="Style"></nav></header>
+
+<div class="sticker" id="left" style="--i:0"></div>
+<div class="sticker" id="count" style="--i:1"></div>
+<div class="sticker" id="date" style="--i:2"></div>
+<div class="sticker" id="clock" style="--i:3" aria-hidden="true">
+  <svg viewBox="-100 -100 200 200">
+    <path id="petals" fill="currentColor"/>
+    <g>
+      <line id="hour" y2="-38" stroke-width="13"/>
+      <line id="minute" y2="-60" stroke-width="9"/>
+      <line id="second" y1="14" y2="-64" stroke-width="3.5"/>
+    </g>
+  </svg>
+</div>
+
+<div class="foot">
+  <a href="https://github.com/blu3Beetle" target="_blank" rel="noopener">GitHub</a>
+  <p id="shared" hidden></p>
+  <button class="share" id="share" type="button">Share</button>
+  <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">Bluesky</a>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const vars = (values) => Object.entries(values).forEach(([name, value]) => document.body.style.setProperty(`--${name}`, value));
+
+  $("petals").setAttribute("d", "M" + Array.from({ length: 240 }, (_, i) => {
+    const angle = i / 240 * 2 * Math.PI;
+    const r = 91 + 8 * Math.cos(12 * angle);
+    return `${(r * Math.cos(angle)).toFixed(1)} ${(r * Math.sin(angle)).toFixed(1)}`;
+  }).join("L") + "Z");
+
+  let level = 0;
+  function day({ year, day, days, percent }) {
+    const mood = MOODS[Math.floor(percent / 10)];
+    vars({ ground: mood.ground, fill: mood.fill, pop: mood.pop, "pop-ink": mood.popInk });
+    $("theme").content = mood.ground;
+
+    const marks = Year.MONTHS.map((name, month) => {
+      const start = (Year.dayOfYear(year, month, 1) - 1) / days;
+      return `<li style="bottom:${start * 100}%"><span style="top:${-50 * Year.monthLength(year, month) / days}dvh">${name.slice(0, 3)}</span></li>`;
+    }).join("");
+    const layer = `
+      <div class="layer">
+        <p class="number"><span class="digits">${percent}</span><span class="sign">%</span></p>
+        <p class="line">${mood.line.replace("%s", year)}</p>
+        <ul class="scale" aria-hidden="true">${marks}</ul>
+      </div>`;
+    $("tank").innerHTML = `<div class="air">${layer}</div>
+      <div class="window depths" aria-hidden="true">${layer}</div>
+      <div class="window surface" aria-hidden="true">${layer}</div>`;
+    $("count").textContent = `Day ${day} of ${days}`;
+    level = day / days;
+    fit();
+    requestAnimationFrame(() => $("tank").style.setProperty("--level", level));
+  }
+
+  function tick({ now, left, date, time }, { year }) {
+    $("left").textContent = `${year + 1} in ${left}`;
+    $("date").textContent = `${date} ${time}`;
+    const seconds = now.getSeconds() + now.getMilliseconds() / 1000;
+    const minutes = now.getMinutes() + seconds / 60;
+    $("second").setAttribute("transform", `rotate(${Math.floor(seconds) * 6})`);
+    $("minute").setAttribute("transform", `rotate(${minutes * 6})`);
+    $("hour").setAttribute("transform", `rotate(${(now.getHours() % 12 + minutes / 60) * 30})`);
+  }
+
+  // Makes the number as big as the screen allows and sticks the stickers to it.
+  const ruler = document.createElement("canvas").getContext("2d");
+  function fit() {
+    const { clientWidth: w, clientHeight: h } = document.body;
+    const tall = w < h * 0.8;
+    const short = !tall && h < 500;
+    document.body.classList.toggle("tall", tall);
+    document.body.classList.toggle("short", short);
+    const digits = document.querySelector(".air .digits");
+    const sign = document.querySelector(".air .sign");
+    ruler.font = '100px "Bagel Fat One"';
+    const width = (text) => ruler.measureText(text).width / 100 - 0.03 * text.length;
+    const pad = Math.min(40, Math.max(16, w * 0.03));
+    const size = tall
+      ? Math.min((w - 2 * pad - 30) / width(digits.textContent), (h - 300) / 1.4)
+      : Math.min((w - 2 * pad - 130) / width(digits.textContent + "%"), (h - (short ? 180 : 270)) / 0.86);
+    vars({ size: `${size}px`, "line-shift": "0px" });
+
+    const d = digits.getBoundingClientRect();
+    const s = sign.getBoundingClientRect();
+    const line = document.querySelector(".air .line").getBoundingClientRect();
+    const px = (n) => `${Math.round(n)}px`;
+
+    // The line is too small to read with the surface running through it: step aside.
+    const surface = (1 - level) * h;
+    const above = surface - 22 - line.bottom;
+    const below = surface + 22 - line.top;
+    const shift = above < 0 && below > 0 ? (-above < below ? above : below) : 0;
+    vars({ "line-shift": px(shift) });
+
+    vars(tall ? {
+      clock: px(w * 0.27),
+      "clock-x": px(d.right - w * 0.1), "clock-y": px(d.top + 4),
+      "left-x": px(pad + 105), "left-y": px(d.top - 4),
+      "count-x": px(s.left + s.width / 2 - 12), "count-y": px(d.bottom + 4),
+      "date-x": px(w / 2 - 14), "date-y": px(Math.max(line.bottom, s.bottom) + 30),
+    } : short ? {
+      clock: px(size * 0.4),
+      "clock-x": px(s.right + size * 0.16), "clock-y": px(d.top + size * 0.24),
+      "left-x": px(d.left - 24), "left-y": px(d.top + size * 0.3),
+      "count-x": px(s.right + 34), "count-y": px(d.bottom - size * 0.16),
+      "date-x": px(pad + 132), "date-y": px(42),
+    } : {
+      clock: px(size * 0.34),
+      "clock-x": px(Math.min(s.right - size * 0.06, w - pad - 46 - size * 0.18)), "clock-y": px(d.top + size * 0.11),
+      "left-x": px(d.left + size * 0.2), "left-y": px(d.top + size * 0.05),
+      "count-x": px(s.right - size * 0.14), "count-y": px(Math.min(d.bottom - size * 0.02, line.top + shift - 30)),
+      "date-x": px(d.left + size * 0.22), "date-y": px(Math.min(d.bottom + size * 0.02, line.top + shift - 30)),
+    });
+  }
+  addEventListener("resize", fit);
+
+  // The stickers peel off: drag them anywhere.
+  document.querySelectorAll(".sticker").forEach((sticker) => {
+    let x = 0, y = 0;
+    sticker.addEventListener("pointerdown", (e) => sticker.setPointerCapture(e.pointerId));
+    sticker.addEventListener("pointermove", (e) => {
+      if (!sticker.hasPointerCapture(e.pointerId)) return;
+      sticker.style.setProperty("--dx", `${x += e.movementX}px`);
+      sticker.style.setProperty("--dy", `${y += e.movementY}px`);
+    });
+  });
+
+  Year.start({ day, tick });
+  document.fonts.load('100px "Bagel Fat One"').then(fit);
+</script>
+</body>
+</html>

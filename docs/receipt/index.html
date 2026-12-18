@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Progress</title>
+<meta name="description" content="The year so far, itemised. No refunds.">
+<link rel="canonical" href="https://blu3beetle.github.io/yearXprogress/receipt/">
+<meta property="og:site_name" content="Year Progress">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Year Progress">
+<meta property="og:description" content="The year so far, itemised. No refunds.">
+<meta property="og:url" content="https://blu3beetle.github.io/yearXprogress/receipt/">
+<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/receipt/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A till receipt listing the months of the year.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12c96a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
+<link rel="preload" href="../fonts/departure.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../year.css">
+<script src="../year.js"></script>
+<style>
+  @font-face { font-family: "Departure Mono"; src: url("../fonts/departure.woff2") format("woff2"); font-display: block; }
+  :root {
+    --ground: #12c96a;
+    --ink: #10130f;
+    --faint: #6a6d69;
+    --chip: #10130f;
+    --chip-ink: #ffffff;
+    --round: 6px;
+    --pad: clamp(16px, 4vw, 64px);
+  }
+  html { background: var(--ground); }
+  body {
+    min-height: 100dvh;
+    padding: 18px var(--pad);
+    display: grid;
+    grid-template: auto 1fr auto / minmax(0, 1fr) auto;
+    column-gap: clamp(24px, 6vw, 110px);
+    color: var(--ink);
+    /* multiples of 11px keep the pixel font's pixels whole */
+    font: 400 16.5px/22px "Departure Mono", ui-monospace, monospace;
+  }
+  header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 22px; font-weight: 400; }
+  .styles a { font-size: 16.5px; }
+
+  .say { align-self: center; container-type: inline-size; }
+  .percent {
+    font-size: round(down, min(165cqw / var(--chars), 60dvh), 11px);
+    line-height: 0.82;
+    letter-spacing: -0.06em;
+    margin-left: -0.05em;
+    -webkit-text-stroke: 0.045em var(--ink);
+  }
+  .lede { margin: 28px 0 24px; font-size: clamp(22px, round(down, 2.8vw, 11px), 44px); line-height: 1.2; }
+  .share { background: var(--ink); color: #fff; font-size: 22px; }
+  #shared { margin-top: 14px; }
+
+  /* the printer: paper comes out from under the slot */
+  .printer { align-self: start; width: 372px; max-width: 100%; margin: 26px 0 30px; }
+  .slot { position: relative; z-index: 1; height: 14px; margin: 0 -14px; border-radius: 7px; background: var(--ink); }
+  .feed { overflow: hidden; margin-top: -7px; padding-bottom: 10px; }
+  .paper {
+    padding: 30px 24px 34px;
+    background: #fff;
+    /* torn along the bottom */
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+  }
+  .paper h2 { font-size: 33px; line-height: 1; font-weight: 400; text-align: center; letter-spacing: -0.03em; }
+  .paper .centre { text-align: center; margin-top: 8px; }
+  .paper .snug { margin-top: 0; }
+  .rule { border: 0; border-top: 2px dashed var(--ink); margin: 11px 0; }
+  .row { display: flex; gap: 8px; }
+  .row::before { content: ""; order: 1; flex: 1; border-bottom: 2px dotted currentColor; margin-bottom: 6px; opacity: 0.45; }
+  .row b { font-weight: 400; order: 2; }
+  .row.ahead { color: var(--faint); }
+  .row.total { font-size: 33px; line-height: 44px; }
+  .barcode { display: flex; align-items: flex-start; justify-content: space-between; height: 56px; margin: 8px 0 12px; }
+  .barcode i { background: var(--ink); height: 100%; }
+  .barcode i.ahead { height: 30%; }
+
+  footer { grid-column: 1 / -1; align-self: end; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+  footer a { color: var(--ink); text-decoration: none; padding: 8px 0; }
+  footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  @media (max-aspect-ratio: 4/5) {
+    body { grid-template: auto auto auto 1fr / minmax(0, 1fr); }
+    h1, .percent, .lede { display: none; }
+    .printer { width: min(372px, 100% - 20px); justify-self: center; margin: 22px 0 14px; }
+    .say { grid-row: 3; text-align: center; }
+    .share { width: 100%; }
+  }
+  /* a phone on its side: the number stays put while the paper scrolls past */
+  @media (max-height: 600px) and (min-aspect-ratio: 4/5) {
+    .say { align-self: start; position: sticky; top: 18px; margin-top: 26px; }
+    .percent { font-size: round(down, min(165cqw / var(--chars), 45dvh), 11px); }
+    .lede { margin: 18px 0 16px; }
+  }
+  @media (max-width: 420px) {
+    .paper { padding: 22px 18px 28px; }
+    .printer { margin: 14px 0 10px; }
+  }
+  @media (max-width: 350px) {
+    .styles a { font-size: 15px; padding: 0 6px; }
+    .paper h2 { font-size: 27.5px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .paper { animation: print 1.9s steps(26) 250ms backwards; }
+    @keyframes print { from { transform: translateY(-100%); } }
+
+    /* arriving from another style: printed from the top, line by line */
+    ::view-transition-new(root) { animation: feed 800ms steps(16) both; }
+    @keyframes feed {
+      from { clip-path: inset(0 0 100% 0); }
+      to { clip-path: inset(0); }
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Year Progress</h1>
+  <nav class="styles" id="styles" aria-label="Style"></nav>
+</header>
+
+<section class="say">
+  <p class="percent" id="percent"></p>
+  <p class="lede" id="lede"></p>
+  <button class="share" id="share" type="button">Share</button>
+  <p id="shared" hidden></p>
+</section>
+
+<div class="printer">
+  <div class="slot"></div>
+  <div class="feed">
+    <div class="paper">
+      <h2>YEAR PROGRESS</h2>
+      <p class="centre" id="clock"></p>
+      <p class="centre snug">YOUR CASHIER TODAY: TIME</p>
+      <hr class="rule">
+      <div id="months"></div>
+      <hr class="rule">
+      <p class="row">DAYS USED<b id="used"></b></p>
+      <p class="row"><span id="next"></span><b id="left"></b></p>
+      <p class="row">RESOLUTIONS<b id="resolutions"></b></p>
+      <p class="row total">TOTAL<b id="total"></b></p>
+      <div class="barcode" id="barcode" aria-hidden="true"></div>
+      <p class="centre">UNUSED DAYS DO NOT ROLL OVER. NO REFUNDS.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <a href="https://github.com/blu3Beetle" target="_blank" rel="noopener">github.com/blu3Beetle</a>
+  <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">@brainsauc3.bsky.social</a>
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function day({ year, month: now, date, day, days, percent }) {
+    $("percent").style.setProperty("--chars", String(percent).length + 1);
+    $("percent").textContent = $("total").textContent = `${percent}%`;
+    $("lede").textContent = `of ${year} used up.`;
+    $("next").textContent = `${year + 1} IN`;
+    $("resolutions").textContent = day <= 14 ? "PENDING" : "EXPIRED";
+    $("used").textContent = `${day}/${days}`;
+    $("months").innerHTML = Year.MONTHS.map((name, month) => {
+      const length = Year.monthLength(year, month);
+      const used = month < now ? length : month === now ? date : 0;
+      return `<p class="row${used ? "" : " ahead"}">${name.toUpperCase()}<b>${Year.pad(used)}/${length}</b></p>`;
+    }).join("");
+    // the barcode is the progress bar: the bars still to come are short
+    $("barcode").innerHTML = Array.from({ length: 60 }, (_, i) =>
+      `<i class="${(i + 0.5) / 60 < day / days ? "" : "ahead"}" style="width:${[2, 4, 2, 2, 6, 2, 4][i * 5 % 7]}px"></i>`).join("");
+  }
+
+  function tick({ now, left, time }, { year }) {
+    $("clock").textContent = `${Year.pad(now.getDate())}/${Year.pad(now.getMonth() + 1)}/${year} ${time}`;
+    $("left").textContent = left.toUpperCase();
+  }
+
+  Year.start({ day, tick });
+</script>
+</body>
+</html>

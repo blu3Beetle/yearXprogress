@@ -22,9 +22,14 @@ Didn't want to keep a database running for one number storage. And committing th
 
 ## The page
 
-[blu3beetle.github.io/yearXprogress](https://blu3beetle.github.io/yearXprogress/) shows the same number live, with one cell per day. The percentage comes from the same Go code, compiled to WebAssembly.
+[blu3beetle.github.io/yearXprogress](https://blu3beetle.github.io/yearXprogress/) shows the same number live. The percentage comes from the same Go code, compiled to WebAssembly. It comes in four styles, switchable from any of them:
 
-The share button gives a link like `/at/96/`, and its thumbnail shows 96%. GitHub Pages can't draw pictures on request, so all 101 of them are generated up front with `go run ./cmd/cards`. Only needs a re-run when the design changes.
+- `/` Dots, one cell per day, black and white
+- `/liquid/` a tank that fills up. New colours every 10%
+- `/orbit/` one lap around the sun. You can drag the planet
+- `/receipt/` the year, itemised
+
+The share button gives a link like `/orbit/at/96/`, and its thumbnail shows 96% in that style. GitHub Pages can't draw pictures on request, so they are all generated up front with `go run ./cmd/cards`. Only needs a re-run when a design changes.
 
 ## Architecture
 
@@ -35,6 +40,6 @@ main.go
 └── internal/blueskypost  — logs in and posts a status update to Bluesky
 
 cmd/wasm                  — internal/progress for the browser
-cmd/cards                 — share pages, thumbnails and the big numerals
-docs                      — the page itself
+cmd/cards                 — share pages and thumbnails for every style
+docs                      — the site (year.js and year.css are shared by the styles)
 ```

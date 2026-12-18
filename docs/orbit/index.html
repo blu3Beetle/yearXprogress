@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Progress</title>
+<meta name="description" content="One lap around the sun. No seatbelts.">
+<link rel="canonical" href="https://blu3beetle.github.io/yearXprogress/orbit/">
+<meta property="og:site_name" content="Year Progress">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Year Progress">
+<meta property="og:description" content="One lap around the sun. No seatbelts.">
+<meta property="og:url" content="https://blu3beetle.github.io/yearXprogress/orbit/">
+<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/orbit/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A planet partway around the sun, trailing stripes.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2d0a31">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
+<link rel="preload" href="../fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../year.css">
+<script src="../year.js"></script>
+<style>
+  @font-face { font-family: "Shrikhand"; src: url("../fonts/shrikhand.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Outfit"; src: url("../fonts/outfit.woff2") format("woff2"); font-weight: 600; font-display: block; }
+  @property --lap { syntax: "<number>"; inherits: true; initial-value: 0; }
+  :root {
+    --ground: #2d0a31;
+    --ray: #3a1040;
+    --track: #4a1c50;
+    --paper: #ffe3b0;
+    --sun: #ffc21a;
+    --planet: #3fe0cf;
+    --chip: #ffe3b0;
+    --chip-ink: #2d0a31;
+    --pad: clamp(16px, 4vw, 64px);
+  }
+  html { background: var(--ground); }
+  body {
+    position: relative;
+    min-height: 100dvh;
+    padding: 18px var(--pad);
+    display: grid;
+    grid-template: auto 1fr auto / minmax(0, 1fr) auto;
+    column-gap: clamp(24px, 4vw, 72px);
+    color: var(--paper);
+    font: 600 1.0625rem/1.4 "Outfit", system-ui, sans-serif;
+  }
+  .sky { position: fixed; z-index: -1; inset: 0; overflow: hidden; }
+  .rays {
+    position: absolute;
+    left: calc(50% - 75vmax);
+    top: calc(50% - 75vmax);
+    width: 150vmax;
+    height: 150vmax;
+    background: repeating-conic-gradient(var(--ray) 0 15deg, transparent 0 30deg);
+  }
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1, .percent, .lede, .share { font-family: "Shrikhand", serif; font-weight: 400; }
+  h1 { font-size: 1.5rem; line-height: 1; }
+
+  .say { align-self: center; container-type: inline-size; }
+  .percent { font-size: min(105cqw / var(--chars), 36dvh); line-height: 0.95; margin-left: -0.03em; }
+  .lede { font-size: clamp(1.75rem, 3.6vw, 3.75rem); line-height: 1.05; color: var(--sun); text-wrap: balance; }
+  .facts { margin: 1.1rem 0 1.5rem; font-variant-numeric: tabular-nums; }
+  .facts span { display: inline-block; }
+  .share { background: var(--sun); color: var(--ground); font-size: 1.375rem; }
+
+  .orbit {
+    align-self: center;
+    width: min(50vw, 100dvh - 170px);
+    aspect-ratio: 1;
+    overflow: visible;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .band { fill: none; stroke-width: 47; }
+  .done { stroke-dasharray: var(--lap) 2; transform: rotate(-90deg); }
+  .months { fill: var(--paper); font-size: 25px; text-anchor: middle; }
+  .travel { transform: rotate(calc(var(--lap) * 360deg)); cursor: grab; }
+  .dragging, .dragging .travel { cursor: grabbing; }
+
+  footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: 0.9375rem; }
+  footer a { color: var(--paper); text-decoration: none; padding: 8px 0; }
+  footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  @media (max-aspect-ratio: 4/5) {
+    body { grid-template: auto auto 1fr auto / minmax(0, 1fr); row-gap: 14px; }
+    h1 { display: none; }
+    .orbit { width: min(100%, max(250px, 100dvh - 462px)); justify-self: center; margin-top: 10px; }
+    .say { grid-row: 3; }
+    .percent { font-size: min(105cqw / var(--chars), 15dvh); }
+    .lede { font-size: min(8.4vw, 4.4dvh); }
+    .facts { margin: 0.6rem 0 0.9rem; font-size: 1rem; }
+    .share { width: 100%; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.dragging) { transition: --lap 2s cubic-bezier(0.3, 0, 0.1, 1); }
+    .rays { animation: turn 240s linear infinite; }
+    .moon { animation: turn 5s linear infinite; }
+    .corona { animation: turn 40s linear infinite reverse; }
+    @keyframes turn { to { transform: rotate(1turn); } }
+
+    /* arriving from another style: opens out of the button that was pressed */
+    ::view-transition-new(root) { animation: iris 900ms cubic-bezier(0.6, 0, 0.2, 1) both; }
+    @keyframes iris {
+      from { clip-path: circle(0 at var(--from-x, 50%) var(--from-y, 50%)); }
+      to { clip-path: circle(150vmax at var(--from-x, 50%) var(--from-y, 50%)); }
+    }
+  }
+</style>
+</head>
+<body>
+<div class="sky"><div class="rays"></div></div>
+
+<header>
+  <h1>Year Progress</h1>
+  <nav class="styles" id="styles" aria-label="Style"></nav>
+</header>
+
+<section class="say">
+  <p class="percent" id="percent"></p>
+  <p class="lede" id="lede"></p>
+  <div class="facts">
+    <p><span id="count"></span> <span id="left"></span></p>
+    <p id="clock"></p>
+    <p><span>107,000 km/h, no seatbelts.</span> <span>Drag the planet.</span></p>
+    <p id="shared" hidden></p>
+  </div>
+  <button class="share" id="share" type="button">Share</button>
+</section>
+
+<svg class="orbit" id="orbit" viewBox="-500 -500 1000 1000" role="img" aria-label="Where Earth is on this year's lap. Drag the planet to look around the year.">
+  <g id="bands"></g>
+  <g class="months" id="months"></g>
+  <g class="corona"><path id="corona" fill="#ffc21a"/></g>
+  <g class="travel" id="travel">
+    <g transform="translate(0 -331)">
+      <circle r="106" fill="#2d0a31"/>
+      <circle r="86" fill="#3fe0cf"/>
+      <path d="M-78 -36C-40 -58 -22 -18 8 -32S44 -74 60 -62C84 -34 88 -6 85 12C50 2 34 34 2 22S-50 10 -84 18C-88 0 -86 -18 -78 -36Z" fill="#12a08f"/>
+      <g class="moon"><circle cy="-106" r="19" fill="#ffe3b0" stroke="#2d0a31" stroke-width="8"/></g>
+    </g>
+  </g>
+</svg>
+
+<footer>
+  <a href="https://github.com/blu3Beetle" target="_blank" rel="noopener">github.com/blu3Beetle</a>
+  <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">@brainsauc3.bsky.social</a>
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const polar = (r, turn) => [r * Math.sin(turn * 2 * Math.PI), -r * Math.cos(turn * 2 * Math.PI)];
+
+  $("bands").innerHTML = ["#ff5d8f", "#ff4a1c", "#ff8a00", "#ffc21a"].map((colour, i) => {
+    const r = 400 - i * 46;
+    return `<circle class="band" r="${r}" stroke="var(--track)"/>
+      <circle class="band done" r="${r}" stroke="${colour}" pathLength="1"/>`;
+  }).join("");
+  $("corona").setAttribute("d", "M" + Array.from({ length: 240 }, (_, i) =>
+    polar(142 + 12 * Math.cos(i / 240 * 2 * Math.PI * 14), i / 240).map((n) => n.toFixed(1)).join(" ")).join("L") + "Z");
+
+  let today, held = false;
+  const setLap = (turns) => document.body.style.setProperty("--lap", turns);
+
+  function day(info) {
+    today = info;
+    const { year, days } = info;
+    $("months").innerHTML = Year.MONTHS.map((name, month) => {
+      const middle = (Year.dayOfYear(year, month, 1) - 1 + Year.monthLength(year, month) / 2) / days;
+      const under = middle > 0.25 && middle < 0.75;
+      const [x, y] = polar(under ? 466 : 448, middle);
+      return `<text x="${x}" y="${y}" transform="rotate(${middle * 360 + (under ? 180 : 0)} ${x} ${y})">${name.slice(0, 3)}</text>`;
+    }).join("");
+    settle();
+  }
+
+  function settle() {
+    $("percent").style.setProperty("--chars", String(today.percent).length + 1);
+    $("percent").textContent = `${today.percent}%`;
+    $("lede").textContent = `of the ${today.year} lap around the sun`;
+    requestAnimationFrame(() => setLap(today.day / today.days));
+  }
+
+  function tick({ left, date, time }, { year, day, days }) {
+    $("count").textContent = `Day ${day} of ${days}.`;
+    $("left").textContent = `${year + 1} in ${left}.`;
+    $("clock").textContent = `${date} ${time}`;
+  }
+
+  // Drag the planet to look at another day. Let go and it flies back to today.
+  function lookAt(e) {
+    const box = $("orbit").getBoundingClientRect();
+    const x = e.clientX - box.left - box.width / 2;
+    const y = e.clientY - box.top - box.height / 2;
+    const turn = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1;
+    const n = Math.min(today.days, Math.floor(turn * today.days) + 1);
+    const date = new Date(today.year, 0, n);
+    $("percent").textContent = `${Math.floor(n / today.days * 100)}%`;
+    $("lede").textContent = `on ${date.getDate()} ${Year.MONTHS[date.getMonth()]}`;
+    setLap(n / today.days);
+  }
+  $("travel").addEventListener("pointerdown", (e) => {
+    held = true;
+    $("orbit").setPointerCapture(e.pointerId);
+    document.body.classList.add("dragging");
+  });
+  $("orbit").addEventListener("pointermove", (e) => held && lookAt(e));
+  const letGo = () => {
+    if (!held) return;
+    held = false;
+    document.body.classList.remove("dragging");
+    settle();
+  };
+  $("orbit").addEventListener("pointerup", letGo);
+  $("orbit").addEventListener("pointercancel", letGo);
+
+  Year.start({ day, tick });
+</script>
+</body>
+</html>

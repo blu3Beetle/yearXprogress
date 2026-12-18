@@ -1,5 +1,6 @@
-// Command cards generates the share previews for the site: one page and one
-// 1200x630 picture per percentage, plus the picture for the home page.
+// Command cards generates the share previews for the site: for every style, one
+// page and one 1200x630 picture per percentage, plus the picture for the style
+// itself. It also writes the files the pages share with the cards.
 //
 // Link crawlers don't run JavaScript and GitHub Pages can't render on request,
 // so every preview has to exist as a file. The cards carry no year, which means
@@ -12,18 +13,14 @@ import (
 	"bytes"
 	"html/template"
 	"image"
-	"image/color"
-	"image/draw"
 	"image/png"
 	"log"
 	"os"
+	"path"
 	"path/filepath"
+	"runtime"
 	"strconv"
-
-	"golang.org/x/image/font"
-	"golang.org/x/image/font/gofont/gomedium"
-	"golang.org/x/image/font/opentype"
-	"golang.org/x/image/math/fixed"
+	"sync"
 
 	"github.com/blu3Beetle/yearXprogress/internal/progress"
 )
@@ -34,20 +31,7 @@ const (
 
 	width, height = 1200, 630
 	margin        = 72
-	shadeDot      = 6 // size of one square in the ░ and ▓ patterns
 )
-
-// Greys only, so the pictures stay a few KB each.
-var palette = func() color.Palette {
-	p := make(color.Palette, 16)
-	for i := range p {
-		v := uint8(0x0b + i*(0xf4-0x0b)/15)
-		p[i] = color.Gray{Y: v}
-	}
-	return p
-}()
-
-var ink, ground = image.NewUniform(palette[15]), image.NewUniform(palette[0])
 
 var sharePage = template.Must(template.New("share").Parse(`<!doctype html>
 <html lang="en">
@@ -56,7 +40,7 @@ var sharePage = template.Must(template.New("share").Parse(`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}}</title>
 <meta name="description" content="{{.Description}}">
-<link rel="canonical" href="{{.Site}}">
+<link rel="canonical" href="{{.Page}}">
 <meta property="og:site_name" content="Year Progress">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{.Title}}">
@@ -81,94 +65,53 @@ func main() {
 		log.Fatalf("run this from the repo root: %v", err)
 	}
 
-	for pct := 0; pct <= 100; pct++ {
-		n := strconv.Itoa(pct)
-		dir := filepath.Join(outDir, "at", n)
-		var page bytes.Buffer
-		err := sharePage.Execute(&page, map[string]any{
-			"Title":       n + "% of the year is gone",
-			"Description": progress.Bar(float64(pct)) + " " + n + "%",
-			"Site":        site,
-			"URL":         site + "at/" + n + "/",
-			"Percent":     pct,
-		})
-		if err != nil {
-			log.Fatal(err)
-		}
-		write(filepath.Join(dir, "index.html"), page.Bytes())
-		write(filepath.Join(dir, "card.png"), encode(percentCard(pct)))
-	}
-	write(filepath.Join(outDir, "og.png"), encode(homeCard()))
+	write(filepath.Join(outDir, "liquid", "moods.js"), []byte(moodsJS()))
 	write(filepath.Join(outDir, "digits.svg"), []byte(digitsSVG()))
-	log.Printf("wrote 101 share pages, og.png and digits.svg to %s/", outDir)
-}
 
-func percentCard(pct int) image.Image {
-	img := newCard()
-	const px = 32
-	eachPixel(strconv.Itoa(pct)+"%", func(col, row int) {
-		x, y := margin+col*px, 60+row*px
-		fill(img, image.Rect(x, y, x+px-4, y+px-4))
-	})
-	drawText(img, "of the year is gone", 60, margin-2, 452)
-	drawBar(img, progress.Bar(float64(pct)), 488)
-	return img
-}
-
-func homeCard() image.Image {
-	img := newCard()
-	drawText(img, "How much of the", 124, margin-6, 196)
-	drawText(img, "year is gone?", 124, margin-6, 338)
-	drawBar(img, progress.Bar(50), 488)
-	return img
-}
-
-// drawBar draws the bot's text bar, one cell per character.
-func drawBar(img draw.Image, bar string, top int) {
-	cells := []rune(bar)
-	const cellWidth, cellHeight, gap = 8 * shadeDot, 14 * shadeDot, 5
-	for i, c := range cells {
-		left := margin + i*(cellWidth+gap)
-		for y := 0; y < cellHeight; y += shadeDot {
-			for x := 0; x < cellWidth; x += shadeDot {
-				// ░ lights one square in four, ▓ the other three
-				corner := (x/shadeDot)%2 == 1 && (y/shadeDot)%2 == 0
-				if corner == (c == '░') {
-					fill(img, image.Rect(left+x, top+y, left+x+shadeDot, top+y+shadeDot))
-				}
-			}
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, max(1, runtime.NumCPU()/2))
+	for _, s := range styles {
+		write(filepath.Join(outDir, s.dir, "og.png"), encode(s.card("?%", 50)))
+		for pct := 0; pct <= 100; pct++ {
+			wg.Add(1)
+			slots <- struct{}{}
+			go func() {
+				defer wg.Done()
+				writeShare(s, pct)
+				<-slots
+			}()
 		}
 	}
+	wg.Wait()
+	log.Printf("wrote %d styles to %s/", len(styles), outDir)
 }
 
-func drawText(img draw.Image, s string, size float64, x, baseline int) {
-	f, err := opentype.Parse(gomedium.TTF)
+func writeShare(s style, pct int) {
+	n := strconv.Itoa(pct)
+	page := site
+	if s.dir != "" {
+		page += s.dir + "/"
+	}
+	var b bytes.Buffer
+	err := sharePage.Execute(&b, map[string]any{
+		"Title":       n + "% of the year is gone",
+		"Description": progress.Bar(float64(pct)) + " " + n + "%",
+		"Page":        page,
+		"URL":         page + "at/" + n + "/",
+		"Percent":     pct,
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
-	face, err := opentype.NewFace(f, &opentype.FaceOptions{Size: size, DPI: 72})
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer face.Close()
-	d := font.Drawer{Dst: img, Src: ink, Face: face, Dot: fixed.P(x, baseline)}
-	d.DrawString(s)
+	dir := filepath.FromSlash(path.Join(outDir, s.dir, "at", n))
+	write(filepath.Join(dir, "index.html"), b.Bytes())
+	write(filepath.Join(dir, "card.png"), encode(s.card(n+"%", pct)))
 }
 
-func newCard() draw.Image {
-	img := image.NewPaletted(image.Rect(0, 0, width, height), palette)
-	draw.Draw(img, img.Bounds(), ground, image.Point{}, draw.Src)
-	return img
-}
-
-func fill(img draw.Image, r image.Rectangle) {
-	draw.Draw(img, r, ink, image.Point{}, draw.Src)
-}
-
-func encode(img image.Image) []byte {
+func encode(img *image.RGBA) []byte {
 	var b bytes.Buffer
 	enc := png.Encoder{CompressionLevel: png.BestCompression}
-	if err := enc.Encode(&b, img); err != nil {
+	if err := enc.Encode(&b, quantize(img)); err != nil {
 		log.Fatal(err)
 	}
 	return b.Bytes()
