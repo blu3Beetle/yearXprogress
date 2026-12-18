@@ -24,7 +24,7 @@ var moods = [11]mood{
 	{hex(0xffe45c), hex(0x00633a), hex(0xff8f75), "The gym is quiet again."},
 	{hex(0xdcc2ff), hex(0xa82100), hex(0xccff00), "%s is just vibing."},
 	{hex(0x7dffb5), hex(0x5b00b8), hex(0xffb03a), "Nearly halfway. Act natural."},
-	{hex(0xffa63d), hex(0x1b0f8f), hex(0xffa6dc), "Halfway through %s. Excuse me?"},
+	{hex(0xffa63d), hex(0x1b0f8f), hex(0xffa6dc), "Halfway already. Excuse me?"},
 	{hex(0xffa6d6), hex(0x0a5232), hex(0xfff04a), "%s is speedrunning."},
 	{hex(0xfff04a), hex(0xc4006a), hex(0x7fe7ff), "The %s finale is loading."},
 	{hex(0xa8f0ff), hex(0xc02a00), hex(0xccff00), "It’s a next-year problem now."},

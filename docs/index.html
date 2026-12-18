@@ -11,7 +11,7 @@
 <meta property="og:title" content="Year Progress">
 <meta property="og:description" content="The year, one day at a time. It’s going fast.">
 <meta property="og:url" content="https://blu3beetle.github.io/yearXprogress/">
-<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/og.png">
+<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/og.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,8 +21,8 @@
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
 <link rel="preload" href="fonts/go-medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="year.css">
-<script src="year.js"></script>
+<link rel="stylesheet" href="year.css?v=3">
+<script src="year.js?v=3"></script>
 <style>
   @font-face {
     font-family: "Go";
@@ -45,6 +45,9 @@
     --chip: var(--ground);
     --chip-ink: var(--ink);
     --round: 0px;
+    --display: "Go", sans-serif;
+    --sign-ground: var(--ink);
+    --sign-ink: var(--ground);
     --pad: clamp(16px, 4vw, 64px);
     --label: 44px;
     --gap: 3px;
@@ -61,7 +64,7 @@
     }
   }
   @media (max-width: 640px) {
-    :root { --label: 18px; --gap: 2px; }
+    :root { --label: 18px; --gap: 2px; --note-top: 112px; }
   }
   /* phone screens are sharp enough for a finer pattern */
   @media (max-width: 640px) and (min-resolution: 2dppx) {
@@ -180,6 +183,8 @@
     gap: 0 16px;
     font-size: 0.875rem;
   }
+  #visitors { color: var(--quiet); padding: 10px 0; }
+  @media (max-width: 640px) { #visitors { order: -1; width: 100%; text-align: center; } }
   footer a {
     color: var(--quiet);
     text-decoration: none;
@@ -226,6 +231,7 @@
 
 <footer>
   <a href="https://github.com/blu3Beetle" target="_blank" rel="noopener">github.com/blu3Beetle</a>
+  <p id="visitors" hidden></p>
   <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">@brainsauc3.bsky.social</a>
 </footer>
 
@@ -241,7 +247,7 @@
       const width = c === "%" ? 89 : c === "1" ? 39 : 69;
       return `<svg viewBox="0 0 ${width} 99" aria-hidden="true"><use href="digits.svg#${c === "%" ? "pct" : "d" + c}"/></svg>`;
     }).join("");
-    $("lede").textContent = `of ${year}, gone. Just like that.`;
+    $("lede").textContent = day === days ? `of ${year}, gone. Take a bow.` : `of ${year}, gone. Just like that.`;
 
     $("year").setAttribute("aria-label", `Calendar of ${year}. Day ${day} of ${days} is today.`);
     const rows = Year.MONTHS.map((name, month) => {
@@ -288,7 +294,10 @@
   $("year").addEventListener("pointerleave", () => point());
   $("year").addEventListener("pointercancel", () => point());
 
-  Year.start({ day, tick });
+  const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink");
+  const visitors = (count, one) => ($("visitors").textContent = one ? "1 visitor, running late." : `${count} visitors, all running late.`);
+
+  Year.start({ day, tick, visitors, party: { throws: "pixel", colours: [ink, "#8a8a8a"] } });
 </script>
 </body>
 </html>

@@ -30,7 +30,6 @@ const (
 	outDir = "docs"
 
 	width, height = 1200, 630
-	margin        = 72
 )
 
 var sharePage = template.Must(template.New("share").Parse(`<!doctype html>
@@ -46,7 +45,7 @@ var sharePage = template.Must(template.New("share").Parse(`<!doctype html>
 <meta property="og:title" content="{{.Title}}">
 <meta property="og:description" content="{{.Description}}">
 <meta property="og:url" content="{{.URL}}">
-<meta property="og:image" content="{{.URL}}card.png">
+<meta property="og:image" content="{{.URL}}card.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

@@ -11,7 +11,7 @@
 <meta property="og:title" content="Year Progress">
 <meta property="og:description" content="How full is the year? Fuller than you think.">
 <meta property="og:url" content="https://blu3beetle.github.io/yearXprogress/liquid/">
-<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/liquid/og.png">
+<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/liquid/og.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,8 +21,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
 <link rel="preload" href="../fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../year.css">
-<script src="../year.js"></script>
+<link rel="stylesheet" href="../year.css?v=3">
+<script src="../year.js?v=3"></script>
 <script src="moods.js"></script>
 <style>
   @font-face { font-family: "Bagel Fat One"; src: url("../fonts/bagel.woff2") format("woff2"); font-display: block; }
@@ -35,6 +35,7 @@
     --chip-ink: #160a24;
     --pad: clamp(16px, 3vw, 40px);
     --scale: 46px;
+    --display: "Bagel Fat One", sans-serif;
     --wave: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 32'><path d='M0 15C40 0 80 0 120 15S200 30 240 15V31H0Z'/></svg>");
   }
   html { overflow: hidden; }
@@ -163,7 +164,11 @@
     justify-content: space-between;
     gap: 10px;
   }
-  .foot a, #shared {
+  /* equal sides keep the share button in the middle */
+  .side { flex: 1; display: flex; align-items: center; gap: 10px; }
+  .side.right { justify-content: flex-end; }
+  .tall .side { display: contents; }
+  .foot a, #shared, #visitors {
     display: grid;
     place-items: center;
     min-height: 44px;
@@ -178,6 +183,9 @@
   .tall .foot { right: calc(var(--pad) + 30px); }
   .tall .share { order: -1; width: 100%; }
   .tall #shared { order: -2; width: 100%; }
+  #visitors { white-space: nowrap; }
+  .tall #visitors { padding: 0 12px; font-size: 0.875rem; }
+  @media (max-width: 350px) { #visitors { display: none; } }
 
   @media (prefers-reduced-motion: no-preference) {
     #tank { transition: --level 1.8s cubic-bezier(0.2, 0.9, 0.25, 1); }
@@ -220,10 +228,15 @@
 </div>
 
 <div class="foot">
-  <a href="https://github.com/blu3Beetle" target="_blank" rel="noopener">GitHub</a>
+  <div class="side">
+    <a href="https://github.com/blu3Beetle" target="_blank" rel="noopener">GitHub</a>
+    <p id="visitors" hidden></p>
+  </div>
   <p id="shared" hidden></p>
   <button class="share" id="share" type="button">Share</button>
-  <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">Bluesky</a>
+  <div class="side right">
+    <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">Bluesky</a>
+  </div>
 </div>
 
 <script>
@@ -334,7 +347,9 @@
     });
   });
 
-  Year.start({ day, tick });
+  const visitors = (count) => ($("visitors").textContent = `${count} dipped in`);
+
+  Year.start({ day, tick, visitors, party: { throws: "flower", colours: ["#ccff00", "#ff7ac6", "#ffe14d", "#7fe7ff", "#ffffff", "#ff4a1c"] } });
   document.fonts.load('100px "Bagel Fat One"').then(fit);
 </script>
 </body>

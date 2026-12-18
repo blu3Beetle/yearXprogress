@@ -11,7 +11,7 @@
 <meta property="og:title" content="Year Progress">
 <meta property="og:description" content="One lap around the sun. No seatbelts.">
 <meta property="og:url" content="https://blu3beetle.github.io/yearXprogress/orbit/">
-<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/orbit/og.png">
+<meta property="og:image" content="https://blu3beetle.github.io/yearXprogress/orbit/og.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,8 +21,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
 <link rel="preload" href="../fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../year.css">
-<script src="../year.js"></script>
+<link rel="stylesheet" href="../year.css?v=3">
+<script src="../year.js?v=3"></script>
 <style>
   @font-face { font-family: "Shrikhand"; src: url("../fonts/shrikhand.woff2") format("woff2"); font-display: block; }
   @font-face { font-family: "Outfit"; src: url("../fonts/outfit.woff2") format("woff2"); font-weight: 600; font-display: block; }
@@ -34,6 +34,7 @@
     --paper: #ffe3b0;
     --sun: #ffc21a;
     --planet: #3fe0cf;
+    --display: "Shrikhand", serif;
     --chip: #ffe3b0;
     --chip-ink: #2d0a31;
     --pad: clamp(16px, 4vw, 64px);
@@ -91,14 +92,16 @@
   .dragging, .dragging .travel { cursor: grabbing; }
 
   footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: 0.9375rem; }
+  #visitors { padding: 8px 0; }
   footer a { color: var(--paper); text-decoration: none; padding: 8px 0; }
   footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
   @media (max-aspect-ratio: 4/5) {
     body { grid-template: auto auto 1fr auto / minmax(0, 1fr); row-gap: 14px; }
     h1 { display: none; }
-    .orbit { width: min(100%, max(250px, 100dvh - 462px)); justify-self: center; margin-top: 10px; }
+    .orbit { width: min(100%, max(250px, 100dvh - 484px)); justify-self: center; margin-top: 10px; }
     .say { grid-row: 3; }
+    #visitors { order: -1; width: 100%; padding: 0; text-align: center; }
     .percent { font-size: min(105cqw / var(--chars), 15dvh); }
     .lede { font-size: min(8.4vw, 4.4dvh); }
     .facts { margin: 0.6rem 0 0.9rem; font-size: 1rem; }
@@ -157,6 +160,7 @@
 
 <footer>
   <a href="https://github.com/blu3Beetle" target="_blank" rel="noopener">github.com/blu3Beetle</a>
+  <p id="visitors" hidden></p>
   <a href="https://bsky.app/profile/brainsauc3.bsky.social" target="_blank" rel="noopener">@brainsauc3.bsky.social</a>
 </footer>
 
@@ -190,7 +194,7 @@
   function settle() {
     $("percent").style.setProperty("--chars", String(today.percent).length + 1);
     $("percent").textContent = `${today.percent}%`;
-    $("lede").textContent = `of the ${today.year} lap around the sun`;
+    $("lede").textContent = today.day === today.days ? `lap done. Nice driving.` : `of the ${today.year} lap around the sun`;
     requestAnimationFrame(() => setLap(today.day / today.days));
   }
 
@@ -227,7 +231,9 @@
   $("orbit").addEventListener("pointerup", letGo);
   $("orbit").addEventListener("pointercancel", letGo);
 
-  Year.start({ day, tick });
+  const visitors = (count, one) => ($("visitors").textContent = `${count} ${one ? "passenger" : "passengers"} aboard`);
+
+  Year.start({ day, tick, visitors, party: { throws: "star", colours: ["#ff5d8f", "#ff4a1c", "#ff8a00", "#ffc21a", "#3fe0cf", "#ffe3b0"] } });
 </script>
 </body>
 </html>

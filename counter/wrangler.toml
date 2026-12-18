@@ -1,0 +1,8 @@
+name = "yp-visitor-counter"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "VISITOR_KV"
+# YPVisitorCounter
+id = "7523f7e2fba443b392bbc1788d476029"

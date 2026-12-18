@@ -1,8 +1,26 @@
 // What every style shares: the date sums, the share button and the style switcher.
-// Load it in <head>, then call Year.start({ day, tick }): day runs once and again
-// at midnight, tick runs about 20 times a second.
+// After changing this file or year.css, raise the ?v= in the four pages, or
+// browsers may pair a new page with their saved copy of the old file.
+//
+// Load it in <head>, then call Year.start({ day, tick, visitors, party }): day runs
+// once and again at midnight, tick runs about 20 times a second, and visitors runs
+// when the count arrives. It needs the elements #styles, #share, #shared and #visitors.
 const Year = (() => {
   const root = new URL(".", document.currentScript.src);
+
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+  // To try another moment while developing: localhost:4325/?now=2026-12-31T23:59:45
+  const pretend = local && new URLSearchParams(location.search).get("now");
+  if (pretend) {
+    const RealDate = Date;
+    const shift = new RealDate(pretend) - RealDate.now();
+    window.Date = class extends RealDate {
+      constructor(...args) { args.length ? super(...args) : super(RealDate.now() + shift); }
+      static now() { return RealDate.now() + shift; }
+    };
+  }
+
   const STYLES = { Dots: "", Liquid: "liquid/", Orbit: "orbit/", Receipt: "receipt/" };
   const MONTHS = ["January", "February", "March", "April", "May", "June",
                   "July", "August", "September", "October", "November", "December"];
@@ -39,6 +57,19 @@ const Year = (() => {
     document.title = `${today.percent}% of ${today.year} is gone`;
     $("share").textContent = `Share ${today.percent}%`;
     page.day(today);
+    if (today.day === 1 || today.day === today.days) loadParty();
+  }
+
+  // The last day of the year and New Year's Day get a party.
+  function loadParty() {
+    if (window.Party) return Party.celebrate(today, page.party, (text) => showToast(text));
+    const script = document.createElement("script");
+    script.src = new URL("party.js", root);
+    script.onload = () => {
+      window.Party = Party;
+      loadParty();
+    };
+    document.head.append(script);
   }
 
   function tick() {
@@ -47,6 +78,7 @@ const Year = (() => {
       drawDay(now);
     }
     const left = Math.ceil((new Date(today.year + 1, 0, 1) - now) / 1000);
+    window.Party?.tick(left, today);
     page.tick({
       now,
       // until next year: "12 days 23:06:55", or just the time on the last day
@@ -84,11 +116,13 @@ const Year = (() => {
       document.body.append(toast);
     }
     toast.hidden = false;
-    toast.children[0].src = card;
+    toast.classList.toggle("note", !card);
+    if (card) toast.children[0].src = card;
+    toast.children[0].hidden = toast.children[2].hidden = !card;
     toast.children[1].textContent = text;
-    toast.children[2].textContent = link;
+    toast.children[2].textContent = link || "";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast.hidden = true), 5000);
+    toastTimer = setTimeout(() => (toast.hidden = true), card ? 5000 : 7000);
   }
 
   // Every style has a page per percentage with a ready-made preview picture
@@ -111,6 +145,7 @@ const Year = (() => {
     const here = location.pathname.replace(/index\.html$/, "");
     $("styles").innerHTML = Object.entries(STYLES).map(([name, path]) => {
       const url = new URL(path, root);
+      if (pretend) url.search = location.search;
       return `<a href="${url}"${url.pathname === here ? ' aria-current="page"' : ""}>${name}</a>`;
     }).join("");
     // where the next page's entrance starts from
@@ -159,6 +194,27 @@ const Year = (() => {
     document.head.append(script);
   }
 
+  // One total for all four styles, kept by the Worker in counter/. Each browser
+  // adds to it once. If the Worker can't be reached, the page just leaves it out.
+  async function showVisitors() {
+    const key = "yearXprogress counted";
+    let counted = local || navigator.webdriver;
+    try {
+      counted ||= localStorage.getItem(key);
+    } catch {
+      counted = true; // storage blocked: look, but don't count every visit
+    }
+    try {
+      const response = await fetch(local ? "http://localhost:8787" : "https://yp-visitor-counter.anirudhgudipati.workers.dev",
+        { method: counted ? "GET" : "POST" });
+      const { count } = await response.json();
+      if (!counted) localStorage.setItem(key, "1");
+      if (!count) return;
+      $("visitors").hidden = false;
+      page.visitors(count.toLocaleString("en"), count === 1);
+    } catch { /* no counter today */ }
+  }
+
   function start(handlers) {
     page = handlers;
     drawStyles();
@@ -167,6 +223,7 @@ const Year = (() => {
     showSharedNumber();
     $("share").addEventListener("click", share);
     loadGo();
+    showVisitors();
   }
 
   return { start, MONTHS, dayOfYear, monthLength, pad };

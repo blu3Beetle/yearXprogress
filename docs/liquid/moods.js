@@ -5,7 +5,7 @@ const MOODS = [
   { ground: "#ffe45c", fill: "#00633a", pop: "#ff8f75", popInk: "#160a24", line: "The gym is quiet again." },
   { ground: "#dcc2ff", fill: "#a82100", pop: "#ccff00", popInk: "#160a24", line: "%s is just vibing." },
   { ground: "#7dffb5", fill: "#5b00b8", pop: "#ffb03a", popInk: "#160a24", line: "Nearly halfway. Act natural." },
-  { ground: "#ffa63d", fill: "#1b0f8f", pop: "#ffa6dc", popInk: "#160a24", line: "Halfway through %s. Excuse me?" },
+  { ground: "#ffa63d", fill: "#1b0f8f", pop: "#ffa6dc", popInk: "#160a24", line: "Halfway already. Excuse me?" },
   { ground: "#ffa6d6", fill: "#0a5232", pop: "#fff04a", popInk: "#160a24", line: "%s is speedrunning." },
   { ground: "#fff04a", fill: "#c4006a", pop: "#7fe7ff", popInk: "#160a24", line: "The %s finale is loading." },
   { ground: "#a8f0ff", fill: "#c02a00", pop: "#ccff00", popInk: "#160a24", line: "It’s a next-year problem now." },

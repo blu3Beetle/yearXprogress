@@ -29,7 +29,11 @@ Didn't want to keep a database running for one number storage. And committing th
 - `/orbit/` one lap around the sun. You can drag the planet
 - `/receipt/` the year, itemised
 
+There is a party on the last day of the year, at midnight and all of New Year's Day. To see it early, run the site locally and add `?now=2026-12-31T23:59:45` to the address.
+
 The share button gives a link like `/orbit/at/96/`, and its thumbnail shows 96% in that style. GitHub Pages can't draw pictures on request, so they are all generated up front with `go run ./cmd/cards`. Only needs a re-run when a design changes.
+
+The visitor count is kept by a tiny Cloudflare Worker in `counter/`, since GitHub Pages can't keep a number. One total for all the styles, each browser counted once, nothing else stored. Deploy with `npx wrangler deploy` from that folder.
 
 ## Architecture
 
@@ -41,5 +45,6 @@ main.go
 
 cmd/wasm                  — internal/progress for the browser
 cmd/cards                 — share pages and thumbnails for every style
+counter                   — Cloudflare Worker that counts visitors
 docs                      — the site (year.js and year.css are shared by the styles)
 ```
