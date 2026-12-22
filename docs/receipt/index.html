@@ -20,8 +20,8 @@
 <meta name="theme-color" content="#12c96a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
 <link rel="preload" href="../fonts/departure.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../year.css?v=3">
-<script src="../year.js?v=3"></script>
+<link rel="stylesheet" href="../year.css?v=4">
+<script src="../year.js?v=4"></script>
 <style>
   @font-face { font-family: "Departure Mono"; src: url("../fonts/departure.woff2") format("woff2"); font-display: block; }
   :root {
@@ -31,6 +31,8 @@
     --chip: #10130f;
     --chip-ink: #ffffff;
     --round: 6px;
+    --story: #ffffff;
+    --story-ink: #10130f;
     --display: "Departure Mono", monospace;
     --pad: clamp(16px, 4vw, 64px);
   }
@@ -59,6 +61,7 @@
   }
   .lede { margin: 28px 0 24px; font-size: clamp(22px, round(down, 2.8vw, 11px), 44px); line-height: 1.2; }
   .share { background: var(--ink); color: #fff; font-size: 22px; }
+  .shares .share { font-size: 16.5px; }
   #shared { margin-top: 14px; }
 
   /* the printer: paper comes out from under the slot */
@@ -209,7 +212,7 @@
 
   const visitors = (count) => ($("served").textContent = count);
 
-  Year.start({ day, tick, visitors, party: { throws: "strip", colours: ["#ffffff", "#ffffff", "#10130f", "#ffe14d"] } });
+  Year.start({ day, tick, visitors, story: { look: "receipt", fonts: ['"Departure Mono"'] }, party: { throws: "strip", colours: ["#ffffff", "#ffffff", "#10130f", "#ffe14d"] } });
 </script>
 </body>
 </html>

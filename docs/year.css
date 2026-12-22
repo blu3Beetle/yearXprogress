@@ -38,6 +38,13 @@ html::-webkit-scrollbar { display: none; }
   touch-action: manipulation;
 }
 .share:active { transform: scale(0.97); }
+/* on phones, "Share to Story" sits next to it (see year.js) */
+.shares { display: flex; gap: 10px; }
+.shares .share { flex: 1; padding: 0 12px; white-space: nowrap; }
+.share.story { background: var(--story, var(--chip)); color: var(--story-ink, var(--chip-ink)); }
+@media (orientation: portrait) {
+  .shares { width: 100%; }
+}
 
 .toast {
   position: fixed;

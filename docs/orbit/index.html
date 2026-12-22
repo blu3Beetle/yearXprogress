@@ -21,8 +21,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.5' stroke-linecap='round'><style>*{stroke:black}@media(prefers-color-scheme:dark){*{stroke:white}}</style><circle cx='16' cy='16' r='13'/><path d='M16 7v9h6'/></svg>">
 <link rel="preload" href="../fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../year.css?v=3">
-<script src="../year.js?v=3"></script>
+<link rel="stylesheet" href="../year.css?v=4">
+<script src="../year.js?v=4"></script>
 <style>
   @font-face { font-family: "Shrikhand"; src: url("../fonts/shrikhand.woff2") format("woff2"); font-display: block; }
   @font-face { font-family: "Outfit"; src: url("../fonts/outfit.woff2") format("woff2"); font-weight: 600; font-display: block; }
@@ -75,6 +75,7 @@
   .facts { margin: 1.1rem 0 1.5rem; font-variant-numeric: tabular-nums; }
   .facts span { display: inline-block; }
   .share { background: var(--sun); color: var(--ground); font-size: 1.375rem; }
+  .shares .share { font-size: clamp(0.9375rem, 4.6vw, 1.25rem); }
 
   .orbit {
     align-self: center;
@@ -233,7 +234,7 @@
 
   const visitors = (count, one) => ($("visitors").textContent = `${count} ${one ? "passenger" : "passengers"} aboard`);
 
-  Year.start({ day, tick, visitors, party: { throws: "star", colours: ["#ff5d8f", "#ff4a1c", "#ff8a00", "#ffc21a", "#3fe0cf", "#ffe3b0"] } });
+  Year.start({ day, tick, visitors, story: { look: "orbit", fonts: ["Shrikhand"] }, party: { throws: "star", colours: ["#ff5d8f", "#ff4a1c", "#ff8a00", "#ffc21a", "#3fe0cf", "#ffe3b0"] } });
 </script>
 </body>
 </html>

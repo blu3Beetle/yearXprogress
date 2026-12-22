@@ -29,6 +29,8 @@ Didn't want to keep a database running for one number storage. And committing th
 - `/orbit/` one lap around the sun. You can drag the planet
 - `/receipt/` the year, itemised
 
+On phones there is also a Share to Story button. It draws a tall picture of the current style right there on the phone (`docs/story.js`) and copies the link for Instagram's Link sticker.
+
 There is a party on the last day of the year, at midnight and all of New Year's Day. To see it early, run the site locally and add `?now=2026-12-31T23:59:45` to the address.
 
 The share button gives a link like `/orbit/at/96/`, and its thumbnail shows 96% in that style. GitHub Pages can't draw pictures on request, so they are all generated up front with `go run ./cmd/cards`. Only needs a re-run when a design changes.

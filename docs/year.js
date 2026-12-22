@@ -2,13 +2,14 @@
 // After changing this file or year.css, raise the ?v= in the four pages, or
 // browsers may pair a new page with their saved copy of the old file.
 //
-// Load it in <head>, then call Year.start({ day, tick, visitors, party }): day runs
+// Load it in <head>, then call Year.start({ day, tick, visitors, party, story }): day runs
 // once and again at midnight, tick runs about 20 times a second, and visitors runs
 // when the count arrives. It needs the elements #styles, #share, #shared and #visitors.
 const Year = (() => {
   const root = new URL(".", document.currentScript.src);
 
-  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  // this computer, or this computer seen from a phone on the same Wi-Fi
+  const local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
 
   // To try another moment while developing: localhost:4325/?now=2026-12-31T23:59:45
   const pretend = local && new URLSearchParams(location.search).get("now");
@@ -57,19 +58,17 @@ const Year = (() => {
     document.title = `${today.percent}% of ${today.year} is gone`;
     $("share").textContent = `Share ${today.percent}%`;
     page.day(today);
+    if (onPhone) prepareStory();
     if (today.day === 1 || today.day === today.days) loadParty();
   }
 
   // The last day of the year and New Year's Day get a party.
   function loadParty() {
     if (window.Party) return Party.celebrate(today, page.party, (text) => showToast(text));
-    const script = document.createElement("script");
-    script.src = new URL("party.js", root);
-    script.onload = () => {
+    loadScript("party.js").then(() => {
       window.Party = Party;
       loadParty();
-    };
-    document.head.append(script);
+    });
   }
 
   function tick() {
@@ -141,6 +140,53 @@ const Year = (() => {
     showToast(copied ? "Link copied. Go ruin someone’s day." : "Couldn’t copy. Here’s the link, the old-fashioned way:", `${url}card.png`, url.replace(/^https?:\/\//, ""));
   }
 
+  function loadScript(name) {
+    return new Promise((loaded, failed) => {
+      const script = document.createElement("script");
+      script.src = new URL(name, root);
+      script.onload = loaded;
+      script.onerror = failed;
+      document.head.append(script);
+    });
+  }
+
+  // Phones only: "Share to Story" hands over a tall picture drawn by story.js. It
+  // is drawn ahead of time, because the share sheet only opens straight after a tap.
+  const onPhone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+  let story, storyScript;
+
+  async function prepareStory() {
+    try {
+      await (storyScript ||= loadScript("story.js"));
+      story = await Story.draw(page.story.look, today, page.story.fonts);
+      if (!$("story") && navigator.canShare?.({ files: [story] })) addStoryButton();
+    } catch (err) {
+      console.warn("Couldn't draw the story picture", err);
+    }
+  }
+
+  function addStoryButton() {
+    const button = document.createElement("button");
+    button.id = "story";
+    button.className = "share story";
+    button.type = "button";
+    button.textContent = "Share to Story";
+    button.addEventListener("click", async () => {
+      // A story picture can't carry a link, so it goes on the clipboard, ready
+      // for Instagram's Link sticker.
+      const copied = copy(new URL(`at/${today.percent}/`, location.origin + location.pathname).href);
+      try {
+        await navigator.share({ files: [story] });
+      } catch { /* closed the share sheet */ }
+      if (await copied) showToast("Link copied too. Add it to your story with the Link sticker.");
+    });
+    const share = $("share");
+    const pair = document.createElement("div");
+    pair.className = "shares";
+    share.replaceWith(pair);
+    pair.append(share, button);
+  }
+
   function drawStyles() {
     const here = location.pathname.replace(/index\.html$/, "");
     $("styles").innerHTML = Object.entries(STYLES).map(([name, path]) => {
@@ -178,20 +224,16 @@ const Year = (() => {
     history.replaceState(null, "", location.pathname);
   }
 
-  function loadGo() {
-    const script = document.createElement("script");
-    script.src = new URL("wasm_exec.js", root);
-    script.onload = async () => {
-      try {
-        const go = new Go();
-        const { instance } = await WebAssembly.instantiateStreaming(fetch(new URL("progress.wasm", root)), go.importObject);
-        go.run(instance);
-        if (computeProgress().percentage !== today.percent) drawDay(new Date());
-      } catch (err) {
-        console.warn("Go build didn't load, using the page's own sums", err);
-      }
-    };
-    document.head.append(script);
+  async function loadGo() {
+    try {
+      await loadScript("wasm_exec.js");
+      const go = new Go();
+      const { instance } = await WebAssembly.instantiateStreaming(fetch(new URL("progress.wasm", root)), go.importObject);
+      go.run(instance);
+      if (computeProgress().percentage !== today.percent) drawDay(new Date());
+    } catch (err) {
+      console.warn("Go build didn't load, using the page's own sums", err);
+    }
   }
 
   // One total for all four styles, kept by the Worker in counter/. Each browser
